@@ -32,12 +32,16 @@ settings.
 
 ## 🔧 What this fork changes
 
-This fork modifies the original project. Both changes are on `master` (2026-11-19) and in every release since
-[`v2.2.0-bs.1`](https://github.com/BlockStormHU/mc-phantomworlds-fork/releases/tag/v2.2.0-bs.1):
+This fork modifies the original project (first on 2026-11-19, last on 2026-12-22). The changes are on `master` and in
+the [releases](https://github.com/BlockStormHU/mc-phantomworlds-fork/releases); the
+[changelog](https://github.com/BlockStormHU/mc-phantomworlds-fork/blob/master/changelog.md) lists every one:
 
 - 🛠️ **Plugin code:** creating worlds and loading managed worlds at startup work on 1.8 servers. 1.8 has no
   `World.Environment.CUSTOM`, so the environment is compared by name instead
   ([PR #2](https://github.com/BlockStormHU/mc-phantomworlds-fork/pull/2)).
+- 🐛 **Bug fixes since `v2.2.0-bs.2`:** deleting and copying worlds without losing data, world names that stay inside
+  the server folder, a broken `data.yml` that is never overwritten, the world whitelist at portals, and more.
+- 🧪 **Tests:** unit tests, and a check of every Bukkit call against the 1.8.8 API.
 - ⚙️ **Build:** CI builds every commit, a release workflow, Dependabot, and a dependency fix so the project builds
   again ([PR #1](https://github.com/BlockStormHU/mc-phantomworlds-fork/pull/1)).
 
