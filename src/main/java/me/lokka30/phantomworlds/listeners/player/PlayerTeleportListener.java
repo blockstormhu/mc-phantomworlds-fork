@@ -19,11 +19,12 @@ package me.lokka30.phantomworlds.listeners.player;
 
 import me.lokka30.microlib.messaging.MultiMessage;
 import me.lokka30.phantomworlds.PhantomWorlds;
+import me.lokka30.phantomworlds.misc.Messages;
+import me.lokka30.phantomworlds.misc.Utils;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerTeleportEvent;
-
-import java.util.Arrays;
 
 /**
  * PlayerTeleportEvent
@@ -51,36 +52,36 @@ public class PlayerTeleportListener implements Listener {
       return;
     }
 
-    final String cfgPath = "worlds-to-load." + event.getTo().getWorld().getName();
-
-    if(!event.getPlayer().isOp() && PhantomWorlds.instance().data.getConfig().getBoolean(cfgPath + ".whitelist", false)
-       && !event.getPlayer().hasPermission("phantomworlds.world.access." + event.getTo().getWorld().getName())) {
+    if(!Utils.mayEnter(event.getPlayer(), event.getTo().getWorld())) {
       event.setCancelled(true);
     }
 
     /*if(!event.getPlayer().isOp() && event.getPlayer().hasPermission("phantomworlds.world.deny." + event.getTo().getWorld().getName())) {
       event.setCancelled(true);
     }*/
+  }
 
-    if(plugin.worldManager.tpAwaiting.containsKey(event.getPlayer().getUniqueId())) {
-      if(event.isCancelled()) {
+  /** Runs last, when no plugin can change the teleport any more. */
+  @EventHandler(priority = EventPriority.MONITOR)
+  public void afterTP(final PlayerTeleportEvent event) {
 
-        (new MultiMessage(
-                PhantomWorlds.instance().messages.getConfig()
-                        .getStringList("common.denied"),
-                Arrays.asList(
-                        new MultiMessage.Placeholder("prefix", PhantomWorlds.instance().messages.getConfig()
-                                .getString("common.prefix", "&b&lPhantomWorlds: &7"), true),
-                        new MultiMessage.Placeholder("world", event.getTo().getWorld().getName(), false)
-                             ))).send(event.getPlayer());
-
-      } else {
-        plugin.worldManager.tpAwaiting.get(event.getPlayer().getUniqueId()).send(event.getPlayer());
-      }
-
-      plugin.worldManager.tpAwaiting.remove(event.getPlayer().getUniqueId());
+    if(event.getTo() == null || event.getTo().getWorld() == null || event.getFrom().getWorld() == null
+       || event.getFrom().getWorld().getUID().equals(event.getTo().getWorld().getUID())) {
+      return;
     }
 
-    PhantomWorlds.instance().lastLocations().put(event.getPlayer().getUniqueId() + "-" + event.getFrom().getWorld().getName(), event.getFrom());
+    final MultiMessage success = plugin.worldManager.tpAwaiting.remove(event.getPlayer().getUniqueId());
+    if(event.isCancelled()) {
+      if(success != null) {
+        Messages.send(event.getPlayer(), "common.denied", "%prefix% You do not have access to the world '&b%world%&7'.",
+                      "world", event.getTo().getWorld().getName());
+      }
+      return;
+    }
+
+    if(success != null) {
+      success.send(event.getPlayer());
+    }
+    plugin.lastLocations().put(event.getPlayer().getUniqueId() + "-" + event.getFrom().getWorld().getName(), event.getFrom().clone());
   }
 }

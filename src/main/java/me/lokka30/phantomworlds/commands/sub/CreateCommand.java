@@ -17,10 +17,11 @@ package me.lokka30.phantomworlds.commands.sub;
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import me.lokka30.microlib.maths.QuickTimer;
 import me.lokka30.microlib.messaging.MultiMessage;
 import me.lokka30.phantomworlds.PhantomWorlds;
+import me.lokka30.phantomworlds.misc.Messages;
 import me.lokka30.phantomworlds.misc.Utils;
+import me.lokka30.phantomworlds.misc.WorldFolders;
 import me.lokka30.phantomworlds.misc.WorldFolders;
 import me.lokka30.phantomworlds.world.PhantomWorld;
 import org.bukkit.Bukkit;
@@ -35,6 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
 
 /**
  * CreateCommand
@@ -56,6 +58,13 @@ public class CreateCommand {
                       new MultiMessage.Placeholder("world", worldName, false),
                       new MultiMessage.Placeholder("label", "pw", false)
                            ))).send(sender);
+      return;
+    }
+
+    if(!WorldFolders.isFree(worldName)) {
+      Messages.send(sender, "command.phantomworlds.subcommands.create.invalid-name",
+                    "%prefix% '&b%world%&7' can't be used as the name of a new world. Leave out '..' and ':', and pick a name that is not a folder already.",
+                    "world", worldName);
       return;
     }
 
@@ -277,7 +286,7 @@ public class CreateCommand {
                                           .getString("common.list-delimiter", "&7, &b"),
                                   Arrays.asList("genStructures", "gen", "genSettings", "hardcore",
                                                 "seed", "type", "spawnMobs", "spawnAnimals",
-                                                "keepSpawnInMemory", "allowPvP", "difficulty")
+                                                "keepSpawnInMemory", "allowPvP", "difficulty", "gamemode")
                                                                              ), true)
                                ))).send(sender);
           return;
@@ -290,7 +299,7 @@ public class CreateCommand {
             spawnAnimals, keepSpawnInMemory, allowPvP, difficulty, mode
     );
 
-    final QuickTimer quickTimer = new QuickTimer(TimeUnit.MILLISECONDS);
+    final long started = System.nanoTime();
 
     (new MultiMessage(
             PhantomWorlds.instance().messages.getConfig()
@@ -312,8 +321,6 @@ public class CreateCommand {
                     new MultiMessage.Placeholder("world", worldName, false)
                          ))).send(sender);
 
-    pworld.save();
-
     (new MultiMessage(
             PhantomWorlds.instance().messages.getConfig().getStringList(
                     "command.phantomworlds.subcommands.create.creation.constructing-world"),
@@ -324,10 +331,25 @@ public class CreateCommand {
                     new MultiMessage.Placeholder("world", worldName, false)
                          ))).send(sender);
 
-    pworld.create();
+    try {
+      pworld.create();
+    } catch(final RuntimeException ex) {
+      PhantomWorlds.logger().log(Level.SEVERE, "World '" + worldName + "' could not be created.", ex);
+    }
 
     if(Bukkit.getWorld(worldName) == null) {
-      // send failure-loading
+      Messages.send(sender, "command.phantomworlds.subcommands.create.creation.failure",
+                    "%prefix% World '&b%world%&7' could not be created. The server log has the reason.", "world", worldName);
+      return;
+    }
+
+    try {
+      pworld.save();
+    } catch(final RuntimeException ex) {
+      PhantomWorlds.logger().log(Level.SEVERE, "World '" + worldName + "' was created, but not saved to data.yml.", ex);
+      Messages.send(sender, "command.phantomworlds.subcommands.create.creation.failure-saving",
+                    "%prefix% World '&b%world%&7' was created, but its settings could not be saved, so it is not loaded after a restart. "
+                    + "The server log has the reason.", "world", worldName);
       return;
     }
 
@@ -339,7 +361,7 @@ public class CreateCommand {
                                                  PhantomWorlds.instance().messages.getConfig().getString("common.prefix", "&b&lPhantomWorlds: &7"),
                                                  true),
                     new MultiMessage.Placeholder("world", worldName, false),
-                    new MultiMessage.Placeholder("time", Long.toString(quickTimer.getDuration()), false),
+                    new MultiMessage.Placeholder("time", Long.toString(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)), false),
                     new MultiMessage.Placeholder("label", "pw", false)
                          ))).send(sender);
   }

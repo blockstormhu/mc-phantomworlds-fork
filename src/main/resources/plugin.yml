@@ -48,8 +48,10 @@ permissions:
       phantomworlds.command.phantomworlds: true
       phantomworlds.command.phantomworlds.backup: true
       phantomworlds.command.phantomworlds.compatibility: true
+      phantomworlds.command.phantomworlds.copy: true
       phantomworlds.command.phantomworlds.create: true
       phantomworlds.command.phantomworlds.debug: true
+      phantomworlds.command.phantomworlds.delete: true
       phantomworlds.command.phantomworlds.import: true
       phantomworlds.command.phantomworlds.info: true
       phantomworlds.command.phantomworlds.list: true
@@ -59,8 +61,10 @@ permissions:
       phantomworlds.command.phantomworlds.set.effects: true
       phantomworlds.command.phantomworlds.set.gamemode: true
       phantomworlds.command.phantomworlds.set.portal: true
+      phantomworlds.command.phantomworlds.set.transfer: true
       phantomworlds.command.phantomworlds.set.whitelist: true
       phantomworlds.command.phantomworlds.teleport: true
+      phantomworlds.command.phantomworlds.teleport.other: true
       phantomworlds.command.phantomworlds.spawn: true
       phantomworlds.command.phantomworlds.unload: true
       phantomworlds.command.phantomworlds.reload: true
@@ -84,6 +88,14 @@ permissions:
   phantomworlds.command.phantomworlds.create:
     default: op
     description: 'Ability to run /pw create'
+
+  phantomworlds.command.phantomworlds.copy:
+    default: op
+    description: 'Ability to run /pw copy'
+
+  phantomworlds.command.phantomworlds.delete:
+    default: op
+    description: 'Ability to run /pw delete'
 
   phantomworlds.command.phantomworlds.import:
     default: op
@@ -120,6 +132,10 @@ permissions:
   phantomworlds.command.phantomworlds.set.portal:
     default: op
     description: 'Ability to run /pw set portal'
+
+  phantomworlds.command.phantomworlds.set.transfer:
+    default: op
+    description: 'Ability to run /pw set transfer'
 
   phantomworlds.command.phantomworlds.set.whitelist:
     default: op

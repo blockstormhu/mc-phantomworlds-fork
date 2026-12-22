@@ -19,6 +19,8 @@ package me.lokka30.phantomworlds.listeners.player;
 
 import me.lokka30.microlib.messaging.MultiMessage;
 import me.lokka30.phantomworlds.PhantomWorlds;
+import me.lokka30.phantomworlds.misc.TransferTarget;
+import me.lokka30.phantomworlds.misc.Utils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.event.EventHandler;
@@ -68,25 +70,23 @@ public class PlayerPortalListener implements Listener {
         return;
       }
       toLocation.setWorld(Bukkit.getWorld(to));
+      event.setTo(toLocation); // newer servers hand out a copy
     }
 
     final String transferConfig = (end)? ".endtransfer" : ".nethertransfer";
 
     if(PhantomWorlds.instance().data.getConfig().contains(cfgPath + transferConfig)) {
       final String to = PhantomWorlds.instance().data.getConfig().getString(cfgPath + transferConfig);
+      final TransferTarget target = TransferTarget.parse(to);
 
-      if(to == null) {
-        plugin.getLogger().warning("Configured transfer host doesn't exist!");
+      if(target == null) {
+        plugin.getLogger().warning("The transfer target '" + to + "' of world '" + event.getFrom().getWorld().getName() + "' is not a valid host:port.");
         return;
       }
 
-      final String[] details = to.split(":");
-
-      final int port = (details.length >= 2)? Integer.parseInt(details[1]) : 25565;
-
       try {
         event.setCancelled(true);
-        event.getPlayer().transfer(details[0], port);
+        event.getPlayer().transfer(target.host(), target.port());
       } catch(final NoSuchMethodError ignore) {
         (new MultiMessage(
                 PhantomWorlds.instance().messages.getConfig()
@@ -96,6 +96,13 @@ public class PlayerPortalListener implements Listener {
                                              true)
                                                                                ))).send(event.getPlayer());
       }
+      return;
+    }
+
+    // A portal has its own event, which the teleport listener does not get.
+    if(event.getTo() != null && event.getTo().getWorld() != null && !event.getTo().getWorld().equals(event.getFrom().getWorld())
+       && !Utils.mayEnter(event.getPlayer(), event.getTo().getWorld())) {
+      event.setCancelled(true);
     }
   }
 }

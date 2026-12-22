@@ -19,6 +19,7 @@ package me.lokka30.phantomworlds.commands.sub;
 
 import me.lokka30.microlib.messaging.MultiMessage;
 import me.lokka30.phantomworlds.PhantomWorlds;
+import me.lokka30.phantomworlds.misc.Messages;
 import org.bukkit.command.CommandSender;
 
 import java.util.Collections;
@@ -42,7 +43,11 @@ public class ReloadCommand {
                                                  true)
                                      ))).send(sender);
 
-    PhantomWorlds.instance().loadFiles();
+    if(!PhantomWorlds.instance().loadFiles()) {
+      Messages.send(sender, "command.phantomworlds.subcommands.reload.failure",
+                    "%prefix% A file could not be read, so its last working content stays in use. The server log names the mistake.");
+      return;
+    }
 
     (new MultiMessage(
             PhantomWorlds.instance().messages.getConfig()

@@ -19,7 +19,7 @@ package me.lokka30.phantomworlds.commands.sub;
 
 import me.lokka30.microlib.messaging.MultiMessage;
 import me.lokka30.phantomworlds.PhantomWorlds;
-import me.lokka30.phantomworlds.world.PhantomWorld;
+import me.lokka30.phantomworlds.managers.WorldEntries;
 import org.bukkit.GameMode;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
@@ -48,8 +48,7 @@ public class ImportCommand {
       return;
     }
 
-    final String cfgPath = "worlds-to-load." + world.getName() + ".";
-    if(PhantomWorlds.instance().data.getConfig().contains(cfgPath)) {
+    if(WorldEntries.contains(PhantomWorlds.instance().data.getConfig(), world.getName())) {
       (new MultiMessage(
               PhantomWorlds.instance().messages.getConfig().getStringList(
                       "command.phantomworlds.subcommands.import.failure-already"),
@@ -61,12 +60,7 @@ public class ImportCommand {
       return;
     }
 
-    final PhantomWorld pworld = new PhantomWorld(
-            world.getName(), world.getEnvironment(), world.canGenerateStructures(), null,
-            null, PhantomWorlds.compatibility().hardcore(world), world.getSeed(), world.getWorldType(), world.getAllowMonsters(),
-            world.getAllowAnimals(), world.getKeepSpawnInMemory(), world.getPVP(), world.getDifficulty(), GameMode.SURVIVAL
-    );
-    pworld.save();
+    PhantomWorlds.worldManager().describe(world, world.getName(), GameMode.SURVIVAL).save();
     (new MultiMessage(
             PhantomWorlds.instance().messages.getConfig().getStringList(
                     "command.phantomworlds.subcommands.import.success"),

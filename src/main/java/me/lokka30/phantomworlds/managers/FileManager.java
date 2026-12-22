@@ -19,9 +19,11 @@ public class FileManager {
    *
    * @param pwFile file to load
    *
+   * @return whether the file could be read
+   *
    * @since v2.0.0
    */
-  public void init(final PWFile pwFile) {
+  public boolean init(final PWFile pwFile) {
 
     PhantomWorlds.logger().info("Loading file " + pwFile + "...");
 
@@ -48,7 +50,9 @@ public class FileManager {
     } catch(final IOException ex) {
       PhantomWorlds.logger().severe("Unable to init file " + pwFile + ". Stack trace:");
       ex.printStackTrace();
+      return false;
     }
+    return true;
   }
 
   /**

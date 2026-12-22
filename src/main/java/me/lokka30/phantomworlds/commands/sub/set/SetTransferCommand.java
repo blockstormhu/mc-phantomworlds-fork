@@ -19,13 +19,14 @@ package me.lokka30.phantomworlds.commands.sub.set;
 
 import me.lokka30.microlib.messaging.MultiMessage;
 import me.lokka30.phantomworlds.PhantomWorlds;
+import me.lokka30.phantomworlds.misc.Messages;
+import me.lokka30.phantomworlds.misc.TransferTarget;
 import me.lokka30.phantomworlds.misc.Utils;
 import org.bukkit.PortalType;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import java.io.IOException;
 import java.util.Arrays;
 
 /**
@@ -42,21 +43,24 @@ public class SetTransferCommand {
       return;
     }
 
+    if(TransferTarget.parse(ip) == null) {
+      Messages.send(sender, "command.phantomworlds.subcommands.settransfer.usage",
+                    "%prefix% Invalid usage, try '&b/%label% set transfer <world> <portal type> <ip:port>&7'.");
+      return;
+    }
+
     final String type = (portal.equals(PortalType.ENDER))? "endtransfer" : "nethertransfer";
 
     final World finalWorld = (world == null)? ((Player)sender).getWorld() : world;
+    if(!Utils.checkManaged(sender, finalWorld)) {
+      return;
+    }
 
     final String cfgPath = "worlds-to-load." + finalWorld.getName();
-    if(PhantomWorlds.instance().data.getConfig().contains(cfgPath)) {
-      //PhantomWorlds manages this world so let's set the spawn here for better accuracy.
-      PhantomWorlds.instance().data.getConfig().set(cfgPath + "." + type, ip);
+    PhantomWorlds.instance().data.getConfig().set(cfgPath + "." + type, ip);
 
-      try {
-        PhantomWorlds.instance().data.save();
-      } catch(final IOException ex) {
-        throw new RuntimeException(ex);
-      }
-
+    if(!Utils.saveData(sender)) {
+      return;
     }
 
     (new MultiMessage(

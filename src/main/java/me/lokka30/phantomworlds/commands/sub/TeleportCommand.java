@@ -35,6 +35,6 @@ public class TeleportCommand {
     if(!Utils.checkWorld(sender, "command.phantomworlds.subcommands.teleport.usage", world)) {
       return;
     }
-    Utils.teleportToWorld(sender, "teleport", "teleport", (player == null)? sender.getName() : player.getName(), world.getName());
+    Utils.teleportToWorld(sender, "teleport", "pw", (player == null)? sender.getName() : player.getName(), world.getName());
   }
 }

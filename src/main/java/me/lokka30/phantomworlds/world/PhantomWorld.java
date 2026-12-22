@@ -18,6 +18,7 @@ package me.lokka30.phantomworlds.world;
  */
 
 import me.lokka30.phantomworlds.PhantomWorlds;
+import me.lokka30.phantomworlds.managers.WorldEntries;
 import org.bukkit.Difficulty;
 import org.bukkit.GameMode;
 import org.bukkit.World;
@@ -134,6 +135,7 @@ public class PhantomWorld {
 
   public void save() {
 
+    final boolean known = WorldEntries.contains(PhantomWorlds.instance().data.getConfig(), name);
     final String cfgPath = "worlds-to-load." + name + ".";
     PhantomWorlds.instance().data.getConfig().set(cfgPath + "environment", environment.toString());
     PhantomWorlds.instance().data.getConfig().set(cfgPath + "generateStructures", generateStructures);
@@ -152,6 +154,10 @@ public class PhantomWorld {
     try {
       PhantomWorlds.instance().data.save();
     } catch(final IOException ex) {
+      // Otherwise the next save of something else would write it after all.
+      if(!known) {
+        WorldEntries.remove(PhantomWorlds.instance().data.getConfig(), name);
+      }
       throw new RuntimeException(ex);
     }
   }

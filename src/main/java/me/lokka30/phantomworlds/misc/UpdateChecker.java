@@ -22,8 +22,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URL;
+import java.net.URLConnection;
 import java.util.Scanner;
 import java.util.function.Consumer;
 
@@ -34,6 +34,8 @@ import java.util.function.Consumer;
  * @since 2.0.5.0
  */
 public class UpdateChecker {
+  private static final int TIMEOUT_MS = 5_000;
+
   private final JavaPlugin plugin;
   private final int resourceId;
 
@@ -45,22 +47,27 @@ public class UpdateChecker {
   public void getLatestVersion(final Consumer<String> consumer) {
 
     PhantomWorlds.instance().folia().getScheduler().runAsync((task) -> {
-      final InputStream inputStream;
       try {
-        inputStream = (new URL("https://api.spigotmc.org/legacy/update.php?resource=" + this.resourceId)).openStream();
+        final URLConnection connection = new URL("https://api.spigotmc.org/legacy/update.php?resource=" + this.resourceId).openConnection();
+        connection.setConnectTimeout(TIMEOUT_MS);
+        connection.setReadTimeout(TIMEOUT_MS);
+        try (final Scanner scanner = new Scanner(connection.getInputStream(), "UTF-8")) {
+          if (scanner.hasNext()) {
+            consumer.accept(scanner.next());
+          }
+        }
       } catch (final IOException ignore) {
-        return;
+        // the check is only a hint, so a server without internet access stays quiet
       }
-
-      final Scanner scanner = new Scanner(inputStream);
-      if (scanner.hasNext()) {
-        consumer.accept(scanner.next());
-      }
-
     });
   }
 
   public String getCurrentVersion() {
-    return this.plugin.getDescription().getVersion();
+    return upstreamVersion(this.plugin.getDescription().getVersion());
+  }
+
+  /** Our builds are upstream versions with "-bs.1" and so on, and SpigotMC only knows upstream. */
+  static String upstreamVersion(final String version) {
+    return version.replaceFirst("-bs\\..*$", "");
   }
 }
