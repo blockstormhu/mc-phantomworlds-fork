@@ -54,11 +54,12 @@ public class PlayerJoinListener implements Listener {
     }
 
     //We don't manage so send the player to the spawn world
-    if(spawnAlways || !event.getPlayer().hasPlayedBefore() && PhantomWorlds.instance().settings.getConfig().getBoolean("spawning.default-first", true)) {
+    final boolean toSpawn = spawnAlways || !event.getPlayer().hasPlayedBefore() && PhantomWorlds.instance().settings.getConfig().getBoolean("spawning.default-first", true);
+    if(toSpawn) {
 
       Utils.teleport(event.getPlayer(), Utils.parseSpawn(sWorld));
     }
 
-    Utils.applyWorldEffects(event.getPlayer(), sWorld.getName());
+    Utils.applyWorldEffects(event.getPlayer(), (toSpawn? sWorld : event.getPlayer().getWorld()).getName());
   }
 }

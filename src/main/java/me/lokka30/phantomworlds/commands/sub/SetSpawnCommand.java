@@ -19,13 +19,13 @@ package me.lokka30.phantomworlds.commands.sub;
 
 import me.lokka30.microlib.messaging.MultiMessage;
 import me.lokka30.phantomworlds.PhantomWorlds;
+import me.lokka30.phantomworlds.managers.WorldEntries;
 import me.lokka30.phantomworlds.misc.Utils;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import java.io.IOException;
 import java.util.Arrays;
 
 /**
@@ -46,13 +46,11 @@ public class SetSpawnCommand {
                 Arrays.asList(
                         new MultiMessage.Placeholder("prefix", PhantomWorlds.instance().messages.getConfig()
                                 .getString("common.prefix", "&b&lPhantomWorlds: &7"), true),
-                        new MultiMessage.Placeholder("label", "setspawn", false)
+                        new MultiMessage.Placeholder("label", "pw", false)
                              ))).send(sender);
         return;
       }
     }
-
-    final Player player = (Player)sender;
 
     final World finalWorld = (world == null)? ((Player)sender).getWorld() : world;
     final double finalX = (x == null)? ((Player)sender).getLocation().getX() : x;
@@ -70,7 +68,7 @@ public class SetSpawnCommand {
     }
 
     final String cfgPath = "worlds-to-load." + finalWorld.getName();
-    if(PhantomWorlds.instance().data.getConfig().contains(cfgPath)) {
+    if(WorldEntries.contains(PhantomWorlds.instance().data.getConfig(), finalWorld.getName())) {
       //PhantomWorlds manages this world so let's set the spawn here for better accuracy.
       PhantomWorlds.instance().data.getConfig().set(cfgPath + ".spawn.x", finalX);
       PhantomWorlds.instance().data.getConfig().set(cfgPath + ".spawn.y", finalY);
@@ -78,10 +76,8 @@ public class SetSpawnCommand {
       PhantomWorlds.instance().data.getConfig().set(cfgPath + ".spawn.yaw", finalYaw);
       PhantomWorlds.instance().data.getConfig().set(cfgPath + ".spawn.pitch", finalPitch);
 
-      try {
-        PhantomWorlds.instance().data.save();
-      } catch(final IOException ex) {
-        throw new RuntimeException(ex);
+      if(!Utils.saveData(sender)) {
+        return;
       }
 
     } else {

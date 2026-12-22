@@ -25,7 +25,6 @@ import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import java.io.IOException;
 import java.util.Arrays;
 
 /**
@@ -43,18 +42,15 @@ public class SetGamemodeCommand {
     }
 
     final World finalWorld = (world == null)? ((Player)sender).getWorld() : world;
+    if(!Utils.checkManaged(sender, finalWorld)) {
+      return;
+    }
 
     final String cfgPath = "worlds-to-load." + finalWorld.getName();
-    if(PhantomWorlds.instance().data.getConfig().contains(cfgPath)) {
-      //PhantomWorlds manages this world so let's set the spawn here for better accuracy.
-      PhantomWorlds.instance().data.getConfig().set(cfgPath + ".gameMode", mode.name());
+    PhantomWorlds.instance().data.getConfig().set(cfgPath + ".gameMode", mode.name());
 
-      try {
-        PhantomWorlds.instance().data.save();
-      } catch(final IOException ex) {
-        throw new RuntimeException(ex);
-      }
-
+    if(!Utils.saveData(sender)) {
+      return;
     }
 
     (new MultiMessage(

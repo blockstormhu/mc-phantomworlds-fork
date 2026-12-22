@@ -19,6 +19,8 @@ package me.lokka30.phantomworlds.commands.sub;
 
 import me.lokka30.microlib.messaging.MultiMessage;
 import me.lokka30.phantomworlds.PhantomWorlds;
+import me.lokka30.phantomworlds.managers.WorldManager;
+import me.lokka30.phantomworlds.misc.Messages;
 import me.lokka30.phantomworlds.commands.utils.WorldFolder;
 import me.lokka30.phantomworlds.misc.WorldCopyResponse;
 import me.lokka30.phantomworlds.misc.WorldFolders;
@@ -43,7 +45,7 @@ public class CopyCommand {
     if(world == null || world.getFolder() == null || newWorld.isEmpty()) {
       (new MultiMessage(
               PhantomWorlds.instance().messages.getConfig()
-                      .getStringList("command.phantomworlds.usages.copy"), Arrays.asList(
+                      .getStringList("command.phantomworlds.subcommands.copy.usage"), Arrays.asList(
               new MultiMessage.Placeholder("prefix",
                                            PhantomWorlds.instance().messages.getConfig().getString("common.prefix", "&b&lPhantomWorlds: &7"),
                                            true),
@@ -52,7 +54,7 @@ public class CopyCommand {
       return;
     }
 
-    if(Bukkit.getWorld(newWorld) != null || WorldFolders.find(newWorld) != null) {
+    if(Bukkit.getWorld(newWorld) != null) {
       (new MultiMessage(
               PhantomWorlds.instance().messages.getConfig()
                       .getStringList("command.phantomworlds.subcommands.create.already-loaded"),
@@ -62,6 +64,13 @@ public class CopyCommand {
                       new MultiMessage.Placeholder("world", newWorld, false),
                       new MultiMessage.Placeholder("label", "pw", false)
                            ))).send(sender);
+      return;
+    }
+
+    if(!WorldFolders.isFree(newWorld)) {
+      Messages.send(sender, "command.phantomworlds.subcommands.create.invalid-name",
+                    "%prefix% '&b%world%&7' can't be used as the name of a new world. Leave out '..' and ':', and pick a name that is not a folder already.",
+                    "world", newWorld);
       return;
     }
 
@@ -88,7 +97,7 @@ public class CopyCommand {
               Arrays.asList(
                       new MultiMessage.Placeholder("prefix", PhantomWorlds.instance().messages.getConfig()
                               .getString("common.prefix", "&b&lPhantomWorlds: &7"), true),
-                      new MultiMessage.Placeholder("world", world.getFolder(), false),
+                      new MultiMessage.Placeholder("world", newWorld, false),
                       new MultiMessage.Placeholder("label", "pw", false)
                            ))).send(sender);
       return;
@@ -103,5 +112,11 @@ public class CopyCommand {
                     new MultiMessage.Placeholder("world", world.getFolder(), false),
                     new MultiMessage.Placeholder("new_world", newWorld, false)
                          ))).send(sender);
+
+    if(!WorldManager.canWaitForSave()) {
+      Messages.send(sender, "command.phantomworlds.subcommands.copy.maybe-old",
+                    "%prefix% &eThis server saves in the background and does not say when it is done. If something was built in '&b%world%&e' "
+                    + "in the last minute, check that the copy has it.", "world", world.getFolder());
+    }
   }
 }

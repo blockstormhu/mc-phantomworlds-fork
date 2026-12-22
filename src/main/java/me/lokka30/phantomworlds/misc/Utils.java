@@ -3,6 +3,7 @@ package me.lokka30.phantomworlds.misc;
 import me.lokka30.microlib.messaging.MessageUtils;
 import me.lokka30.microlib.messaging.MultiMessage;
 import me.lokka30.phantomworlds.PhantomWorlds;
+import me.lokka30.phantomworlds.managers.WorldEntries;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -16,16 +17,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Method;
-import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -33,9 +30,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Properties;
-import java.util.stream.Stream;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
+import java.util.logging.Level;
 
 /**
  * This class contains Utility methods which are public & static which are used by multiple classes.
@@ -46,6 +41,8 @@ import java.util.zip.ZipOutputStream;
  * @since v2.0.0
  */
 public class Utils {
+
+  private static final String TELEPORT_OTHER = "phantomworlds.command.phantomworlds.teleport.other";
 
   /**
    * This is used for tab completion where numbers are expected, for example, coordinates in the
@@ -71,35 +68,10 @@ public class Utils {
 
   public static boolean copyFolder(final Path source, final Path target) throws IOException {
 
-    if(!Files.exists(source) || !Files.isDirectory(source)) {
+    if(!Files.isDirectory(source)) {
       return false;
     }
-
-    // Create the target directory if it doesn't exist
-    if(!Files.exists(target)) {
-      Files.createDirectories(target);
-    }
-
-    // Walk the file tree from the source directory and copy each file/folder
-    try(final Stream<Path> pathStream = Files.walk(source)) {
-
-      pathStream.forEach(sourcePath->{
-        final Path targetPath = target.resolve(source.relativize(sourcePath));
-        try {
-
-          if(!targetPath.toString().toLowerCase(Locale.ROOT).contains("uid.dat")
-             && !targetPath.toString().toLowerCase(Locale.ROOT).contains("session.lock")) {
-
-            Files.copy(sourcePath, targetPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
-          }
-        } catch(final FileSystemException ignore) {
-          //session.lock is lame
-        } catch(final IOException e) {
-
-          throw new RuntimeException("Failed to copy file: " + sourcePath, e);
-        }
-      });
-    }
+    FolderFiles.copyWorld(source, target);
     return true;
   }
 
@@ -254,121 +226,45 @@ public class Utils {
     }
   }
 
+  /** @throws IOException if any file is missing from the zip; no zip is left behind then */
   public static void zipFolder(final File sourceFolder, final String destinationZipFile) throws IOException {
 
-    try(final FileOutputStream fos = new FileOutputStream(destinationZipFile);
-        final ZipOutputStream zos = new ZipOutputStream(fos)) {
-
-      //zipFolder(sourceFolder, sourceFolder.getName(), zos);
-
-      zipFile(sourceFolder, sourceFolder.getName(), zos);
-      zos.closeEntry();
-      zos.flush();
-      zos.close();
-      fos.flush();
-    } catch(final Exception e) {
-      //e.printStackTrace();
-      PhantomWorlds.logger().warning("Exception while zipping " + sourceFolder.getName() + " to " + destinationZipFile);
-    }
+    FolderFiles.zip(sourceFolder.toPath(), new File(destinationZipFile).toPath());
   }
 
-  public static void zipFile(final File fileToZip, final String fileName, final ZipOutputStream zipOut) throws IOException {
-
-    if(fileToZip.isHidden()) {
-      return;
-    }
-
-    if(fileToZip.isDirectory()) {
-
-      if(fileName.endsWith("/")) {
-
-        zipOut.putNextEntry(new ZipEntry(fileName));
-        zipOut.closeEntry();
-      } else {
-
-        zipOut.putNextEntry(new ZipEntry(fileName + "/"));
-        zipOut.closeEntry();
-      }
-
-      final File[] children = fileToZip.listFiles();
-      if(children == null) {
-        return;
-      }
-
-      for(final File childFile : children) {
-        zipFile(childFile, fileName + "/" + childFile.getName(), zipOut);
-      }
-      return;
-    }
-
-    final FileInputStream fis = new FileInputStream(fileToZip);
-    final ZipEntry zipEntry = new ZipEntry(fileName);
-    zipOut.putNextEntry(zipEntry);
-
-    final byte[] bytes = new byte[1024];
-    int length;
-
-    while((length = fis.read(bytes)) >= 0) {
-      zipOut.write(bytes, 0, length);
-    }
-    fis.close();
-  }
-
-  public static void zipFolder(final File folder, final String parentFolder, final ZipOutputStream zos) throws IOException {
-
-    if(folder == null || folder.exists()) {
-      return;
-    }
-
-    final File[] files = folder.listFiles();
-    if(files == null) {
-      return;
-    }
-
-    for(final File file : files) {
-      if(file.isDirectory()) {
-        zipFolder(file, parentFolder + File.separator + file.getName(), zos);
-        continue;
-      }
-
-      final ZipEntry zipEntry = new ZipEntry(parentFolder + File.separator + file.getName());
-      zos.putNextEntry(zipEntry);
-
-      try(final FileInputStream fis = new FileInputStream(file)) {
-        final byte[] buffer = new byte[1024];
-        int length;
-        while((length = fis.read(buffer)) > 0) {
-          zos.write(buffer, 0, length);
-        }
-      }
-      zos.closeEntry();
-    }
-  }
-
+  /** Deletes a folder without following links. @return whether all of it is gone */
   public static boolean deleteFolder(final File folder) {
 
-    if(folder.exists()) {
-      final File[] files = folder.listFiles();
-      if(files != null) {
-        for(final File file : files) {
-          if(file.isDirectory()) {
-            deleteFolder(file);
-          } else {
-            file.delete();
-          }
-        }
-      }
+    try {
+      FolderFiles.delete(folder.toPath());
+      return true;
+    } catch(final IOException ex) {
+      PhantomWorlds.logger().log(Level.WARNING, "Could not delete all of " + folder.getPath() + ".", ex);
+      return false;
     }
-    return folder.delete();
   }
 
   public static void teleportToWorld(@NotNull final CommandSender sender, @NotNull final String subCommand,
                                      @NotNull final String label, @Nullable final String targetPlayerName,
-                                     @Nullable String worldName) {
+                                     @Nullable final String worldName) {
+
+    teleportToWorld(sender, subCommand, label, targetPlayerName, worldName, true);
+  }
+
+  /** @param lastLocation whether a player who was in the world before returns to that place */
+  public static void teleportToWorld(@NotNull final CommandSender sender, @NotNull final String subCommand,
+                                     @NotNull final String label, @Nullable final String targetPlayerName,
+                                     @Nullable String worldName, final boolean lastLocation) {
+
+    if(targetPlayerName != null && sender instanceof Player && !targetPlayerName.equalsIgnoreCase(sender.getName())
+       && !sender.hasPermission(TELEPORT_OTHER)) {
+      Messages.send(sender, "common.no-permission", "%prefix% You don't have access to that. &8(%permission%)", "permission", TELEPORT_OTHER);
+      return;
+    }
 
     final Player targetPlayer;
     if(targetPlayerName != null && !(sender instanceof Player)
-       || targetPlayerName != null && sender.hasPermission("phantomworlds.command.phantomworlds.teleport.other")) {
+       || targetPlayerName != null && sender.hasPermission(TELEPORT_OTHER)) {
 
       targetPlayer = Bukkit.getPlayer(targetPlayerName);
 
@@ -420,7 +316,7 @@ public class Utils {
       return;
     }
 
-    PhantomWorlds.worldManager().tpAwaiting.put(targetPlayer.getUniqueId(), new MultiMessage(
+    final MultiMessage success = new MultiMessage(
             PhantomWorlds.instance().messages.getConfig()
                     .getStringList("command.phantomworlds.subcommands." + subCommand + ".success"),
             Arrays.asList(
@@ -429,13 +325,18 @@ public class Utils {
                                                  true),
                     new MultiMessage.Placeholder("player", targetPlayer.getName(), false),
                     new MultiMessage.Placeholder("world", worldName, false)
-                         )));
+                         ));
 
-    final String key = targetPlayer.getUniqueId() + "-" + world.getName();
+    final Location last = lastLocation? PhantomWorlds.instance().lastLocations().get(targetPlayer.getUniqueId() + "-" + world.getName()) : null;
+    final Location location = (last == null)? parseSpawn(world) : last;
 
-    final Location location = (PhantomWorlds.instance().lastLocations().containsKey(key))?
-                              PhantomWorlds.instance().lastLocations().get(key) : parseSpawn(world);
-
+    if(world.equals(targetPlayer.getWorld())) {
+      // The listener that sends this message only sees changes between worlds.
+      teleport(targetPlayer, location);
+      success.send(targetPlayer);
+      return;
+    }
+    PhantomWorlds.worldManager().tpAwaiting.put(targetPlayer.getUniqueId(), success);
     teleport(targetPlayer, location);
   }
 
@@ -472,12 +373,66 @@ public class Utils {
     return true;
   }
 
+  /** @return the game mode saved for the world, or null if there is none or it does not exist */
+  @Nullable
+  public static GameMode worldGameMode(final String world) {
+
+    final String mode = PhantomWorlds.instance().data.getConfig().getString("worlds-to-load." + world + ".gameMode");
+    if(mode == null) {
+      return null;
+    }
+    try {
+      return GameMode.valueOf(mode.toUpperCase(Locale.ROOT));
+    } catch(final IllegalArgumentException ex) {
+      PhantomWorlds.logger().warning("World '" + world + "' has an unknown game mode in data.yml: " + mode);
+      return null;
+    }
+  }
+
+  /** -1 means "never ends", which servers before 1.19.4 only know as a very long time. */
+  public static int effectDuration(final int duration, final String bukkitVersion) {
+
+    return duration < 0 && ServerVersion.isBefore(bukkitVersion, 1, 19, 4)? Integer.MAX_VALUE : duration;
+  }
+
+  /** The whitelist of a world, for commands and portals. */
+  public static boolean mayEnter(final Player player, final World world) {
+
+    return player.isOp() || !PhantomWorlds.instance().data.getConfig().getBoolean("worlds-to-load." + world.getName() + ".whitelist", false)
+           || player.hasPermission("phantomworlds.world.access." + world.getName());
+  }
+
+  /** Saves data.yml, and tells the sender when that fails. */
+  public static boolean saveData(final CommandSender sender) {
+
+    try {
+      PhantomWorlds.instance().data.save();
+      return true;
+    } catch(final IOException ex) {
+      PhantomWorlds.logger().log(Level.SEVERE, "The change could not be saved to data.yml.", ex);
+      Messages.send(sender, "common.failure-saving",
+                    "%prefix% The change could not be saved to data.yml. The server log has the reason.");
+      return false;
+    }
+  }
+
+  /** Per-world settings only have an effect in a world that PhantomWorlds manages. */
+  public static boolean checkManaged(final CommandSender sender, final World world) {
+
+    if(WorldEntries.contains(PhantomWorlds.instance().data.getConfig(), world.getName())) {
+      return true;
+    }
+    Messages.send(sender, "common.not-managed", "%prefix% World '&b%world%&7' is not managed by PhantomWorlds, so nothing was changed. "
+                                                + "Import it first with '&b/%label% import %world%&7'.", "world", world.getName());
+    return false;
+  }
+
   public static void applyWorldEffects(final Player player, final String world) {
 
     final String cfgPath = "worlds-to-load." + world;
     
-    if(PhantomWorlds.instance().data.getConfig().contains(cfgPath + ".gameMode") && !player.hasPermission("phantomworlds.world.bypass.gamemode")) {
-      final GameMode mode = GameMode.valueOf(PhantomWorlds.instance().data.getConfig().getString(cfgPath + ".gameMode"));
+    final GameMode mode = worldGameMode(world);
+    if(mode != null && !player.hasPermission("phantomworlds.world.bypass.gamemode")) {
       player.setGameMode(mode);
     }
 
@@ -490,7 +445,7 @@ public class Utils {
 
         final PotionEffectType type = PhantomWorlds.compatibility().findType(effName);
         if(type != null) {
-          final PotionEffect effect = new PotionEffect(type, duration, amplifier);
+          final PotionEffect effect = new PotionEffect(type, effectDuration(duration, Bukkit.getBukkitVersion()), amplifier);
           player.addPotionEffect(effect);
         }
       }
@@ -505,7 +460,7 @@ public class Utils {
       final Properties prop = new Properties();
       prop.load(input);
 
-      return prop.getProperty("level-name");
+      return prop.getProperty("level-name", "world");
     } catch(final Exception ignore) {
       return "world";
     }
@@ -513,7 +468,7 @@ public class Utils {
 
   public static String stripLeadingSlash(final String input) {
     final StringBuilder sb = new StringBuilder(input);
-    while(sb.length() > 0 && sb.charAt(0) == '0') {
+    while(sb.length() > 0 && sb.charAt(0) == '/') {
 
       sb.deleteCharAt(0);
     }
@@ -534,12 +489,10 @@ public class Utils {
     }
   }
 
+  /** Whether the server is 1.17 or older. */
   public static boolean isOneSeventeen(final String version) {
 
-    return version.contains("1.17") || version.contains("1.7") || version.contains("1.8") ||
-           version.contains("1.9") || version.contains("1.10") || version.contains("1.11") ||
-           version.contains("1.12") || version.contains("1.13") || version.contains("1.14") ||
-           version.contains("1.15") || version.contains("1.16");
+    return ServerVersion.isBefore(version, 1, 18, 0);
   }
 
   public static boolean isTwentyFive(final String version) {

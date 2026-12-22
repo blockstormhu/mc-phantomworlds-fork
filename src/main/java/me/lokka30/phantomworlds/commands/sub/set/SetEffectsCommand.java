@@ -24,7 +24,6 @@ import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 
@@ -45,6 +44,9 @@ public class SetEffectsCommand {
     final StringBuilder eff = new StringBuilder();
 
     final World finalWorld = (world == null)? ((Player)sender).getWorld() : world;
+    if(!Utils.checkManaged(sender, finalWorld)) {
+      return;
+    }
 
     final String cfgPath = "worlds-to-load." + finalWorld.getName();
 
@@ -79,10 +81,8 @@ public class SetEffectsCommand {
       PhantomWorlds.instance().data.getConfig().set(cfgPath + ".effects." + effSettings[0] + ".amplifier", amplifier);
     }
 
-    try {
-      PhantomWorlds.instance().data.save();
-    } catch(final IOException ex) {
-      throw new RuntimeException(ex);
+    if(!Utils.saveData(sender)) {
+      return;
     }
 
     (new MultiMessage(

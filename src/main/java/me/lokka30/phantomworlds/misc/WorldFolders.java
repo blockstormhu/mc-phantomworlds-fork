@@ -18,17 +18,25 @@ package me.lokka30.phantomworlds.misc;
  */
 
 import com.vdurmont.semver4j.Semver;
+import me.lokka30.phantomworlds.PhantomWorlds;
+import me.lokka30.phantomworlds.managers.WorldEntries;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * WorldFolders
@@ -65,7 +73,18 @@ public final class WorldFolders {
       return loadedWorld.getWorldFolder();
     }
 
-    return availableWorldFolders().get(worldName);
+    final File found = availableWorldFolders().get(worldName);
+    if(found != null || !WorldNames.isValid(worldName)) {
+      return found;
+    }
+
+    // Worlds in sub folders are not listed, but can be named.
+    final File legacy = new File(Bukkit.getWorldContainer(), worldName);
+    if(isLevelRoot(legacy)) {
+      return legacy;
+    }
+    final File modern = modernFolder(Bukkit.getWorldContainer(), Utils.defaultWorld(), worldName);
+    return usesModernLayout() && isDimensionFolder(modern)? modern : null;
   }
 
   /**
@@ -80,7 +99,87 @@ public final class WorldFolders {
       return existing;
     }
 
-    return new File(Bukkit.getWorldContainer(), worldName);
+    return usesModernLayout()
+           ? modernFolder(Bukkit.getWorldContainer(), Utils.defaultWorld(), worldName)
+           : new File(Bukkit.getWorldContainer(), worldName);
+  }
+
+  /**
+   * Whether a new world may get this name: its folder holds nothing yet, and it is not inside the folder
+   * of another world, because deleting that one would delete both.
+   */
+  public static boolean isFree(final String worldName) {
+
+    if(!WorldNames.isValid(worldName) || WorldEntries.isTaken(worldName)) {
+      return false;
+    }
+    final File container = Bukkit.getWorldContainer();
+    final File legacy = new File(container, worldName);
+    if(!WorldNames.isFolderFree(legacy) || isInsideWorld(legacy, container)) {
+      return false;
+    }
+    if(!usesModernLayout()) {
+      return true;
+    }
+    final File modern = modernFolder(container, Utils.defaultWorld(), worldName);
+    return WorldNames.isFolderFree(modern) && !isInsideWorld(modern, modernFolder(container, Utils.defaultWorld(), ""));
+  }
+
+  static boolean isInsideWorld(final File folder, final File container) {
+
+    for(File parent = folder.getParentFile(); parent != null && !parent.equals(container); parent = parent.getParentFile()) {
+      if(isLevelRoot(parent) || isDimensionFolder(parent)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** The name of another world whose folder is somewhere inside this world's folder. */
+  @Nullable
+  public static String worldInside(final World world) throws IOException {
+
+    final Path folder = normalized(world.getWorldFolder());
+    final Map<String, File> others = new LinkedHashMap<>();
+    for(final World loaded : Bukkit.getWorlds()) {
+      others.put(loaded.getName(), loaded.getWorldFolder());
+    }
+    for(final String managed : WorldEntries.names(PhantomWorlds.instance().data.getConfig())) {
+      final File found = others.containsKey(managed)? null : find(managed);
+      if(found != null) {
+        others.put(managed, found);
+      }
+    }
+    others.remove(world.getName());
+    for(final Map.Entry<String, File> other : others.entrySet()) {
+      if(normalized(other.getValue()).startsWith(folder) && !normalized(other.getValue()).equals(folder)) {
+        return other.getKey();
+      }
+    }
+    return levelInside(folder);
+  }
+
+  /** Finds worlds nobody has loaded or managed. */
+  @Nullable
+  static String levelInside(final Path folder) throws IOException {
+
+    try(final Stream<Path> files = Files.walk(folder)) {
+      return files.filter(file->file.getFileName().toString().equals("level.dat") && !folder.equals(file.getParent()))
+              .map(file->folder.relativize(file.getParent()).toString()).findFirst().orElse(null);
+    } catch(final UncheckedIOException ex) {
+      throw ex.getCause();
+    }
+  }
+
+  private static Path normalized(final File file) {
+
+    return file.toPath().toAbsolutePath().normalize();
+  }
+
+  /** Since 26.1 a world is a dimension inside the default world, and its folder is the world's key. */
+  static File modernFolder(final File container, final String defaultWorld, final String worldName) {
+
+    return new File(container, defaultWorld + "/dimensions/minecraft/" + worldName.toLowerCase(Locale.ROOT).replace(' ', '_'));
   }
 
   /**

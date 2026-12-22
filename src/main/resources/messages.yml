@@ -15,6 +15,12 @@ common:
   denied:
   - '%prefix% You do not have access to the world ''&b%world%&7''.'
 
+  not-managed:
+  - '%prefix% World ''&b%world%&7'' is not managed by PhantomWorlds, so nothing was changed. Import it first with ''&b/%label% import %world%&7''.'
+
+  failure-saving:
+  - '%prefix% The change could not be saved to data.yml. The server log has the reason.'
+
   invalidtransfer:
   - '%prefix% Server has improperly configured world transfer settings!'
 
@@ -29,7 +35,7 @@ command:
       - '&8 &m->&b /%label% import &8- &7import a world'
       - '&8 &m->&b /%label% list &8- &7list loaded worlds'
       - '&8 &m->&b /%label% teleport &8- &7teleport to a loaded world''s spawnpoint'
-      - '&8 &m->&b /%label% spawn [player] &8- &7teleport to the spawn of the current world'
+      - '&8 &m->&b /%label% spawn [world] [player] &8- &7teleport to the spawn of a world, or of the current one'
       - '&8 &m->&b /%label% set backup <world> <backup(true/false)> &8- &7set if backups are enabled for a specific world.'
       - '&8 &m->&b /%label% set effects <world> [effects] &8- &7set the potion effects to be applied to players in this world.'
       - '&8 &m->&b /%label% set gamemode <world> <gamemode> &8- &7set the gamemode for this world.'
@@ -53,7 +59,7 @@ command:
       import: '&b/pw import <world> &8- &7import a world'
       list: '&b/pw list &8- &7list worlds'
       tp: '&b/pw teleport <world> [player] &8- &7teleport to a loaded world''s spawnpoint'
-      spawn: '&b/pw spawn &8- &7teleport to the spawn of the current world'
+      spawn: '&b/pw spawn [world] [player] &8- &7teleport to the spawn of a world, or of the current one'
       debug: '&b/pw debug <type> &8- &7Change the debug mode for PhantomWorlds.'
       setbackup: '&b/pw set backup <world> <backup(true/false)> &8- &7set if backups are enabled for a specific world.'
       seteffects: '&b/pw set effects <world> [effects] &8- &7set the potion effects to be applied to players in this world.'
@@ -121,7 +127,16 @@ command:
         already-loaded:
           - '%prefix% World ''&b%world%&7'' is already loaded - you may teleport to it using ''&b/%label% tp %world%&7''.'
 
+        invalid-name:
+          - '%prefix% ''&b%world%&7'' can''t be used as the name of a new world. Leave out ''..'' and '':'', and pick a name that is not a folder already.'
+
         creation:
+
+          failure:
+            - '%prefix% World ''&b%world%&7'' could not be created. The server log has the reason.'
+
+          failure-saving:
+            - '%prefix% World ''&b%world%&7'' was created, but its settings could not be saved, so it is not loaded after a restart. The server log has the reason.'
 
           starting:
             - '%prefix% Starting creation of world ''&b%world%&7''...'
@@ -161,7 +176,10 @@ command:
       copy:
 
         success:
-          - '%prefix%: &7Successfully copied the world %world% to the world %new_world%'
+          - '%prefix% Successfully copied the world %world% to the world %new_world%'
+
+        maybe-old:
+          - '%prefix% &eThis server saves in the background and does not say when it is done. If something was built in ''&b%world%&e'' in the last minute, check that the copy has it.'
 
         usage:
           - '%prefix% Invalid usage, try ''&b/%label% copy <new world> <world>&7''.'
@@ -262,6 +280,9 @@ command:
         reloading-worlds:
           - '%prefix% &8[2/2] &7Reloading worlds...'
 
+        failure:
+          - '%prefix% A file could not be read, so its last working content stays in use. The server log names the mistake.'
+
         reload-complete:
           - '%prefix% Reload complete.'
 
@@ -271,7 +292,7 @@ command:
           - '%prefix% Invalid usage, try ''&b/%label% set backup <world> <true/false> &8- &7''.'
 
         success:
-          - '%prefix% Successfully set the backup of world ''&b%world%&7'' to ''&b%gamemode%&7''.'
+          - '%prefix% Successfully set the backup of world ''&b%world%&7'' to ''&b%backup%&7''.'
 
       seteffects:
 
@@ -343,10 +364,10 @@ command:
       spawn:
 
         usage:
-          - '%prefix% Invalid usage, try ''&b/%label% spawn [player]&7''.'
+          - '%prefix% Invalid usage, try ''&b/%label% spawn [world] [player]&7''.'
 
         usage-console:
-          - '%prefix% Invalid usage for console, try ''&b/%label% spawn <player>&7''.'
+          - '%prefix% Invalid usage for console, try ''&b/%label% spawn <world> <player>&7''.'
 
         success:
           - '%prefix% Teleported player ''&b%player%&7'' to the spawn point of world ''&b%world%&7''.'
@@ -378,6 +399,9 @@ command:
 
         in-specified-world:
           - '%prefix% You can''t unload world ''&b%world%&7'' as you are currently in it.'
+
+        failure:
+          - '%prefix% World ''&b%world%&7'' could not be unloaded. The server keeps its default world loaded.'
 
         success:
           - '%prefix% You have unloaded the world ''&b%world%&7''.'

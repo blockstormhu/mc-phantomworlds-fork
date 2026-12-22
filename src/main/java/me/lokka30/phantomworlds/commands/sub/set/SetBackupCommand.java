@@ -24,7 +24,6 @@ import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import java.io.IOException;
 import java.util.Arrays;
 
 /**
@@ -42,19 +41,15 @@ public class SetBackupCommand {
     }
 
     final World finalWorld = (world == null)? ((Player)sender).getWorld() : world;
+    if(!Utils.checkManaged(sender, finalWorld)) {
+      return;
+    }
 
     final String cfgPath = "worlds-to-load." + finalWorld.getName();
-    if(PhantomWorlds.instance().data.getConfig().contains(cfgPath)) {
+    PhantomWorlds.instance().data.getConfig().set(cfgPath + ".backup", backup);
 
-      //PhantomWorlds manages this world so let's set the spawn here for better accuracy.
-      PhantomWorlds.instance().data.getConfig().set(cfgPath + ".backup", backup);
-
-      try {
-        PhantomWorlds.instance().data.save();
-      } catch(final IOException ex) {
-        throw new RuntimeException(ex);
-      }
-
+    if(!Utils.saveData(sender)) {
+      return;
     }
 
     (new MultiMessage(
@@ -64,7 +59,9 @@ public class SetBackupCommand {
                                          PhantomWorlds.instance().messages.getConfig().getString("common.prefix", "&b&lPhantomWorlds: &7"),
                                          true),
             new MultiMessage.Placeholder("world", finalWorld.getName(), false),
-            new MultiMessage.Placeholder("backup", String.valueOf(backup), false)
+            new MultiMessage.Placeholder("backup", String.valueOf(backup), false),
+            // the message shipped until 2.2.0-bs.1 asks for this name
+            new MultiMessage.Placeholder("gamemode", String.valueOf(backup), false)
                                                                                                           ))).send(sender);
   }
 }

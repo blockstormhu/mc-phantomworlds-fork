@@ -5,7 +5,6 @@ import dev.rollczi.litecommands.LiteCommands;
 import dev.rollczi.litecommands.argument.ArgumentKey;
 import dev.rollczi.litecommands.bukkit.LiteBukkitFactory;
 import me.lokka30.microlib.files.YamlConfigFile;
-import me.lokka30.microlib.maths.QuickTimer;
 import me.lokka30.phantomworlds.comatibility.VersionCompatibility;
 import me.lokka30.phantomworlds.comatibility.impl.OneSeventeenCompatibility;
 import me.lokka30.phantomworlds.comatibility.impl.OneTwentyCompatibility;
@@ -20,11 +19,13 @@ import me.lokka30.phantomworlds.commands.params.WorldFolderParameter;
 import me.lokka30.phantomworlds.commands.utils.WorldFolder;
 import me.lokka30.phantomworlds.listeners.player.PlayerChangeWorldListener;
 import me.lokka30.phantomworlds.listeners.player.PlayerJoinListener;
+import me.lokka30.phantomworlds.listeners.player.PlayerMemoryListener;
 import me.lokka30.phantomworlds.listeners.player.PlayerPortalListener;
 import me.lokka30.phantomworlds.listeners.player.PlayerRespawnListener;
 import me.lokka30.phantomworlds.listeners.player.PlayerTeleportListener;
 import me.lokka30.phantomworlds.listeners.plugin.PluginEnableListener;
 import me.lokka30.phantomworlds.listeners.world.WorldInitListener;
+import me.lokka30.phantomworlds.managers.DataFile;
 import me.lokka30.phantomworlds.managers.FileManager;
 import me.lokka30.phantomworlds.managers.WorldManager;
 import me.lokka30.phantomworlds.misc.CompatibilityChecker;
@@ -35,6 +36,7 @@ import me.lokka30.phantomworlds.misc.Utils;
 import me.lokka30.phantomworlds.scheduler.BackupScheduler;
 import org.bstats.bukkit.Metrics;
 import org.bukkit.Bukkit;
+import org.bukkit.Difficulty;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.PortalType;
@@ -119,8 +121,7 @@ public class PhantomWorlds extends JavaPlugin {
                                                                     new File(getDataFolder(), "advancedSettings.yml"));
   public final YamlConfigFile messages = new YamlConfigFile(this,
                                                             new File(getDataFolder(), "messages.yml"));
-  public final YamlConfigFile data = new YamlConfigFile(this,
-                                                        new File(getDataFolder(), "data.yml"));
+  public final YamlConfigFile data = new DataFile(this, new File(getDataFolder(), "data.yml"));
 
   /*
       Used to check if world are loaded
@@ -145,7 +146,7 @@ public class PhantomWorlds extends JavaPlugin {
     }
     createTabs.addAll(generateCreateSuggestions());
 
-    final QuickTimer timer = new QuickTimer(TimeUnit.MILLISECONDS);
+    final long started = System.nanoTime();
 
     final String bukkitVersion = Bukkit.getServer().getBukkitVersion();
     if(Utils.isOneSeventeen(bukkitVersion)) {
@@ -168,7 +169,7 @@ public class PhantomWorlds extends JavaPlugin {
       backupService.start(settings.getConfig().getInt("backup-delay", 600) * 20L, settings.getConfig().getInt("backup-delay", 600) * 20L);
     }
 
-    getLogger().info("Start-up complete (took " + timer.getDuration() + "ms)");
+    getLogger().info("Start-up complete (took " + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started) + "ms)");
   }
 
   public boolean isWorldLoaded() {
@@ -184,14 +185,14 @@ public class PhantomWorlds extends JavaPlugin {
   @Override
   public void onDisable() {
 
-    final QuickTimer timer = new QuickTimer(TimeUnit.MILLISECONDS);
+    final long started = System.nanoTime();
 
     if(backupService != null) {
       getLogger().info("Shutting down backup scheduler...");
       backupService.stop();
     }
 
-    getLogger().info("Shut-down complete (took " + timer.getDuration() + "ms)");
+    getLogger().info("Shut-down complete (took " + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started) + "ms)");
   }
 
   /**
@@ -225,7 +226,7 @@ public class PhantomWorlds extends JavaPlugin {
    *
    * @since v2.0.0
    */
-  public void loadFiles() {
+  public boolean loadFiles() {
 
     getLogger().info("Checking for backup directory...");
 
@@ -236,9 +237,11 @@ public class PhantomWorlds extends JavaPlugin {
 
     getLogger().info("Loading files...");
 
+    boolean readable = true;
     for(final FileManager.PWFile pwFile : FileManager.PWFile.values()) {
-      fileManager.init(pwFile);
+      readable &= fileManager.init(pwFile);
     }
+    return readable;
   }
 
   /**
@@ -250,8 +253,9 @@ public class PhantomWorlds extends JavaPlugin {
   public void loadWorlds() {
 
     getLogger().info("Loading worlds...");
-    worldManager.loadManagedWorlds();
+    // Set first: every world loaded here fires a WorldInitEvent, which would start this again.
     isWorldLoaded = true;
+    worldManager.loadManagedWorlds();
   }
 
   /**
@@ -292,6 +296,7 @@ public class PhantomWorlds extends JavaPlugin {
     getServer().getPluginManager().registerEvents(new PlayerJoinListener(this), this);
     getServer().getPluginManager().registerEvents(new PlayerPortalListener(this), this);
     getServer().getPluginManager().registerEvents(new PlayerTeleportListener(this), this);
+    getServer().getPluginManager().registerEvents(new PlayerMemoryListener(this), this);
 
     getServer().getPluginManager().registerEvents(new WorldInitListener(this), this);
   }
@@ -376,8 +381,9 @@ public class PhantomWorlds extends JavaPlugin {
     suggestions.addAll(addTrueFalseValues("hardcore"));
     suggestions.addAll(addTrueFalseValues("allowpvp"));
     suggestions.addAll(addTrueFalseValues("pvp"));
-    suggestions.addAll(addTrueFalseValues("difficulty"));
-    suggestions.addAll(addTrueFalseValues("diff"));
+    for(final Difficulty difficulty : Difficulty.values()) {
+      suggestions.add("difficulty:" + difficulty.name());
+    }
 
     suggestions.add("generator:");
     suggestions.add("gen:");
@@ -387,7 +393,6 @@ public class PhantomWorlds extends JavaPlugin {
 
     suggestions.add("gamemode:ADVENTURE");
     suggestions.add("gamemode:CREATIVE");
-    suggestions.add("gamemode:HARDCORE");
     suggestions.add("gamemode:SURVIVAL");
 
     suggestions.add("seed:");

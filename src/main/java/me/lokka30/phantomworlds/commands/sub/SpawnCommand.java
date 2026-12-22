@@ -32,17 +32,13 @@ public class SpawnCommand {
 
   public static void onCommand(final CommandSender sender, final World world, final Player player) {
 
-    if(world == null && !(sender instanceof Player)) {
-      Utils.checkWorld(sender, "...", null);
-      return;
-    }
-
-    if(!Utils.checkWorld(sender, "command.phantomworlds.subcommands.spawn.usage", world)) {
+    if((world == null || player == null) && !(sender instanceof Player)) {
+      Utils.checkWorld(sender, "command.phantomworlds.subcommands.spawn.usage-console", null);
       return;
     }
 
     final World targetWorld = (world != null)? world : ((Player)sender).getWorld();
 
-    Utils.teleportToWorld(sender, "spawn", "spawn", (player == null)? sender.getName() : player.getName(), targetWorld.getName());
+    Utils.teleportToWorld(sender, "spawn", "pw", (player == null)? sender.getName() : player.getName(), targetWorld.getName(), false);
   }
 }

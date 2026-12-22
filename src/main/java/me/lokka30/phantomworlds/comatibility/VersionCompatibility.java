@@ -23,6 +23,7 @@ import org.bukkit.potion.PotionEffectType;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * VersionCompatibility
@@ -61,7 +62,10 @@ public interface VersionCompatibility {
    */
   default PotionEffectType findType(final String effectType) {
 
-    return PotionEffectType.getByKey(NamespacedKey.fromString(effectType));
+    final NamespacedKey key = NamespacedKey.fromString(effectType.toLowerCase(Locale.ROOT));
+    final PotionEffectType type = (key == null)? null : PotionEffectType.getByKey(key);
+    // Older servers save the effect by its Bukkit name, such as SLOW_DIGGING.
+    return (type == null)? PotionEffectType.getByName(effectType) : type;
   }
 
   /**

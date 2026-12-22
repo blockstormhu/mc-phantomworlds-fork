@@ -44,6 +44,7 @@ public enum WorldLoadResponse {
    * Failure: Invalid world.
    */
   INVALID,
+  FAILED,
 
   /**
    * Failure: Marked as skipped in data.yml

@@ -19,7 +19,9 @@ package me.lokka30.phantomworlds.commands.sub;
 
 import me.lokka30.microlib.messaging.MultiMessage;
 import me.lokka30.phantomworlds.PhantomWorlds;
+import me.lokka30.phantomworlds.misc.Messages;
 import me.lokka30.phantomworlds.misc.Utils;
+import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -57,6 +59,12 @@ public class UnloadCommand {
 
     //noinspection ConstantConditions
     Utils.unloadWorld(world);
+
+    if(Bukkit.getWorld(world.getName()) != null) {
+      Messages.send(sender, "command.phantomworlds.subcommands.unload.failure",
+                    "%prefix% World '&b%world%&7' could not be unloaded. The server keeps its default world loaded.", "world", world.getName());
+      return;
+    }
 
     (new MultiMessage(
             PhantomWorlds.instance().messages.getConfig()

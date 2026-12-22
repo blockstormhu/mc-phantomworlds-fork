@@ -42,7 +42,7 @@ public class LoadCommand {
     if(world == null || world.getFolder() == null) {
       (new MultiMessage(
               PhantomWorlds.instance().messages.getConfig()
-                      .getStringList("command.phantomworlds.usages.load"), Arrays.asList(
+                      .getStringList("command.phantomworlds.subcommands.load.usage"), Arrays.asList(
               new MultiMessage.Placeholder("prefix",
                                            PhantomWorlds.instance().messages.getConfig().getString("common.prefix", "&b&lPhantomWorlds: &7"),
                                            true),
@@ -69,7 +69,7 @@ public class LoadCommand {
     if(response == INVALID) {
       (new MultiMessage(
               PhantomWorlds.instance().messages.getConfig()
-                      .getStringList("command.phantomworlds.subcommands.create.failure-folder"),
+                      .getStringList("command.phantomworlds.subcommands.load.failure-folder"),
               Arrays.asList(
                       new MultiMessage.Placeholder("prefix", PhantomWorlds.instance().messages.getConfig()
                               .getString("common.prefix", "&b&lPhantomWorlds: &7"), true),
@@ -83,7 +83,7 @@ public class LoadCommand {
 
       (new MultiMessage(
               PhantomWorlds.instance().messages.getConfig()
-                      .getStringList("command.phantomworlds.subcommands.create.failure-loading"),
+                      .getStringList("command.phantomworlds.subcommands.load.failure-loading"),
               Arrays.asList(
                       new MultiMessage.Placeholder("prefix", PhantomWorlds.instance().messages.getConfig()
                               .getString("common.prefix", "&b&lPhantomWorlds: &7"), true),
