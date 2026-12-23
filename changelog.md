@@ -1,5 +1,10 @@
 # Changelogs
 
+## 2.2.0-bs.3 (BlockStorm fork, not released yet)
+
+### Fixes
+- The world whitelist did not hold at a portal whose configured world is missing or whose transfer address is wrong.
+
 ## 2.2.0-bs.2 (BlockStorm fork, 2026-12-22)
 
 Based on upstream 2.2.0. One jar for 1.8 to 26.1.
