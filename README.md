@@ -1,67 +1,74 @@
-<div align="center">
+<p align="center">
+  <picture><img src="https://raw.githubusercontent.com/blockstormhu/.github/main/profile/assets/hero.svg" width="100%" alt="BlockStorm"></picture>
+</p>
 
-# 🌍 PhantomWorlds
+<h1 align="center">PhantomWorlds</h1>
 
-**Create, load, copy, back up and teleport between worlds on Bukkit-based Minecraft servers.**
+<p align="center">
+  Create, load, copy, back up and teleport between worlds on Bukkit-based servers.
+</p>
 
-![Spigot / Paper](https://img.shields.io/badge/server-Spigot%20%7C%20Paper-f59e0b)
-![Java 8+](https://img.shields.io/badge/Java-8%2B-orange?logo=openjdk&logoColor=white)
-![PlaceholderAPI](https://img.shields.io/badge/PlaceholderAPI-optional-0891b2)
-[![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE.md)
+<p align="center">
+  <a href="https://openjdk.org/"><img src="https://raw.githubusercontent.com/blockstormhu/.github/main/profile/assets/badges/java.svg" height="24" alt="Java"></a>
+  <a href="https://papermc.io/software/paper"><img src="https://raw.githubusercontent.com/blockstormhu/.github/main/profile/assets/badges/paper.svg" height="24" alt="Paper"></a>
+</p>
+
+PhantomWorlds is a world manager plugin for server administrators. Everything runs through one command, `/pw`. Worlds
+made or imported with PhantomWorlds are loaded again on every start, together with their per-world settings.
 
 > BlockStorm's fork of [TheNewEconomy/PhantomWorlds](https://github.com/TheNewEconomy/PhantomWorlds).
 
-</div>
+## Features
 
----
+| Feature | What it does |
+| --- | --- |
+| Worlds | Create with environment, type, seed, generator, structures, mobs, PvP and difficulty options |
+| Managing | Load, unload, import, copy and delete; deleted worlds are zipped first by default |
+| Backups | Manual and scheduled zip backups per world |
+| Spawns | Custom spawn points, a default world for new players and respawn handling |
+| Per-world rules | Game mode, potion effects and access whitelist |
+| Portals | Redirect nether and end portals, or transfer players to another server |
+| PlaceholderAPI | Placeholders for the player's world name, time and environment |
 
-PhantomWorlds is a world manager plugin for server administrators. Everything runs through one command, `/pw`:
-create a world with its generator options, load and unload it, copy or delete it, back it up, and send players to
-it. Worlds made or imported with PhantomWorlds are loaded again on every start, together with their per-world
-settings.
+## What this fork changes
 
-## ✨ At a glance
+This fork modifies the original project (first on 2026-11-19, last on 2026-12-23). The changes are on `master` and in the
+[releases](https://github.com/blockstormhu/mc-phantomworlds-fork/releases); the [changelog](changelog.md) lists every one:
 
-- 🌱 Create worlds with environment, type, seed, generator, structures, mobs, PvP and difficulty options
-- 📂 Load, unload, import, copy and delete worlds; deleted worlds are archived as a zip first by default
-- 💾 Manual and scheduled zip backups per world
-- 📍 Custom spawn points, a default world for new players, and respawn handling
-- 🎮 Per-world game mode, potion effects and access whitelist
-- 🌀 Redirect nether and end portals to another world, or transfer players to another server
-- 🏷️ PlaceholderAPI placeholders for the player's world name, time and environment
+- **Plugin code:** creating worlds and loading managed worlds at startup work on 1.8 servers
+  ([PR #2](https://github.com/blockstormhu/mc-phantomworlds-fork/pull/2)).
+- **Bug fixes since `v2.2.0-bs.2`:** deleting and copying worlds without losing data, world names that stay inside the
+  server folder, a broken `data.yml` that is never overwritten, the world whitelist at portals, and more.
+- **Tests:** unit tests, and a check of every Bukkit call against the 1.8.8 API.
+- **Build:** CI builds every commit, a release workflow, Dependabot, and a dependency fix so the project builds again
+  ([PR #1](https://github.com/blockstormhu/mc-phantomworlds-fork/pull/1)).
 
-## 🔧 What this fork changes
+[The full difference from upstream](https://github.com/TheNewEconomy/PhantomWorlds/compare/master...blockstormhu:mc-phantomworlds-fork:master).
 
-This fork modifies the original project (first on 2026-11-19, last on 2026-12-22). The changes are on `master` and in
-the [releases](https://github.com/BlockStormHU/mc-phantomworlds-fork/releases); the
-[changelog](https://github.com/BlockStormHU/mc-phantomworlds-fork/blob/master/changelog.md) lists every one:
+## Requirements
 
-- 🛠️ **Plugin code:** creating worlds and loading managed worlds at startup work on 1.8 servers. 1.8 has no
-  `World.Environment.CUSTOM`, so the environment is compared by name instead
-  ([PR #2](https://github.com/BlockStormHU/mc-phantomworlds-fork/pull/2)).
-- 🐛 **Bug fixes since `v2.2.0-bs.2`:** deleting and copying worlds without losing data, world names that stay inside
-  the server folder, a broken `data.yml` that is never overwritten, the world whitelist at portals, and more.
-- 🧪 **Tests:** unit tests, and a check of every Bukkit call against the 1.8.8 API.
-- ⚙️ **Build:** CI builds every commit, a release workflow, Dependabot, and a dependency fix so the project builds
-  again ([PR #1](https://github.com/BlockStormHU/mc-phantomworlds-fork/pull/1)).
+| What | Notes |
+| --- | --- |
+| Server | Spigot, Paper and their forks |
+| Java | 8 or newer (the Folia classes need Java 17) |
+| PlaceholderAPI | Optional |
 
-The full difference from upstream:
-[TheNewEconomy/PhantomWorlds `master` compared with this fork](https://github.com/TheNewEconomy/PhantomWorlds/compare/master...BlockStormHU:mc-phantomworlds-fork:master).
+## Documentation
 
-## 📖 Documentation
+| Page | What is in it |
+| --- | --- |
+| [Wiki](https://github.com/blockstormhu/mc-phantomworlds-fork/wiki) | Start page |
+| [Installation](https://github.com/blockstormhu/mc-phantomworlds-fork/wiki/Installation) | Requirements, downloads and building |
+| [Commands and Permissions](https://github.com/blockstormhu/mc-phantomworlds-fork/wiki/Commands-and-Permissions) | Every `/pw` command |
+| [Configuration](https://github.com/blockstormhu/mc-phantomworlds-fork/wiki/Configuration) | `settings.yml` and `data.yml` |
+| [Placeholders](https://github.com/blockstormhu/mc-phantomworlds-fork/wiki/Placeholders) | PlaceholderAPI placeholders |
+| [Original README](https://github.com/blockstormhu/mc-phantomworlds-fork/wiki/Original-README) | Upstream's README, unchanged |
+| [Releases](https://github.com/blockstormhu/mc-phantomworlds-fork/releases) | Built jars of this fork |
+| [AGENTS.md](AGENTS.md) | Branch, build and rules for working on the fork |
 
-Everything else is in the [wiki](https://github.com/BlockStormHU/mc-phantomworlds-fork/wiki):
+## License
 
-- [Installation](https://github.com/BlockStormHU/mc-phantomworlds-fork/wiki/Installation): requirements, downloads and
-  building from source
-- [Commands and Permissions](https://github.com/BlockStormHU/mc-phantomworlds-fork/wiki/Commands-and-Permissions)
-- [Configuration](https://github.com/BlockStormHU/mc-phantomworlds-fork/wiki/Configuration): `settings.yml` and the
-  per-world settings in `data.yml`
-- [Placeholders](https://github.com/BlockStormHU/mc-phantomworlds-fork/wiki/Placeholders)
-- [Original README](https://github.com/BlockStormHU/mc-phantomworlds-fork/wiki/Original-README) of the upstream project
+GNU AGPL v3.0 or later, see [LICENSE](LICENSE.md).
 
----
-
-<div align="center">
-<sub>Created by <b>lokka30</b> and <b>creatorfromhell</b> (<a href="https://github.com/TheNewEconomy">TheNewEconomy</a>) and contributors · Maintained in this fork by <b>BlockStorm</b> · Licensed under the <a href="LICENSE.md">GNU AGPL v3.0 or later</a></sub>
-</div>
+<sub>Created by lokka30 and creatorfromhell ([TheNewEconomy](https://github.com/TheNewEconomy)) and contributors.
+Maintained in this fork by BlockStorm.</sub>
